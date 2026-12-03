@@ -5,7 +5,9 @@ description: >-
   /ux-contract (or a self-contained UI fix), branches cleanly from origin/main, implements
   changes test-first, proves multi-state flows on viewport-clipped 390x844 mobile and
   1280x800 desktop snapshots with mandatory vision self-audit, passes local CI-parity
-  guardrails, and opens a pull request.
+  guardrails, and opens a pull request. Don't use for brand-new greenfield landing pages or
+  initial design systems from scratch, or when the user only wants Phase 1 alignment without
+  editing code (use /ux-contract).
 ---
 
 # Autonomous UX & Verification Pipeline (`/ux-ship`, Phase 2)
@@ -25,8 +27,8 @@ Workspace `AGENTS.md` and `always_on` rules are already loaded automatically—d
 1. **Contract Check**:
    - **If a 5-Part Dispatch Contract is already locked**: Do not re-interview the user. Execute **Pre-Flight → Stage 5** autonomously so the user can step away.
    - **If invoked directly without a locked contract**:
-     - **Inspect Current Visual & Code State**: Inspect existing `.visual-proof/*.png` for the target route (`read_file`) or source components so you never code blind.
-     - **Product Gate & Push-Back Check**: Verify workspace product gates and push-back rules (if any). If the request has genuine UX trade-offs or ambiguity, pause and run the [`/ux-contract`](../ux-contract/SKILL.md) `ask_question` grill **before** editing source or tests.
+     - **Inspect Current Visual & Code State**: Inspect existing `.visual-proof/*.png` for the target route (`read_file` / `view_file` / `Read`) or source components so you never code blind.
+     - **Product Gate & Push-Back Check**: Verify workspace product gates and push-back rules (if any). If the request has genuine UX trade-offs or ambiguity, pause and run the `/ux-contract` `ask_question` grill (or numbered multiple-choice in chat) **before** editing source or tests.
      - **Self-Contained Bug/Polish**: If unambiguous, output the canonical **5-Part Dispatch Contract** from [`./references/dispatch-contract.md`](./references/dispatch-contract.md) and proceed autonomously.
 2. **Pre-Flight Git Branch (Before Editing Code)**:
    - Run `git status --short --branch` so you never edit on `main` or piggyback onto an unrelated open feature branch.
@@ -51,9 +53,9 @@ Never ask the user to manually click through localhost, and never treat a `0` ex
 1. **Capture Multi-State Desktop (`1280x800`) & Mobile (`390x844` Viewport-Clipped) Snapshots**:
    - **Tier 1 — Project Snapshot Runner**: If `package.json` defines `test:visual`, run it scoped to the affected journey (e.g., `npm run test:visual -- --filter <pattern>`; check `--list` if supported). Extend the snapshot script when adding new multi-step states (`step1`, `step2`, etc.).
    - **Tier 2 — Bootstrap Starter Runner or Playwright**: Otherwise, if Playwright is installed, copy [`./scripts/visual-snapshot.mjs`](./scripts/visual-snapshot.mjs) into the project's `scripts/visual-snapshot.mjs` (adding `.visual-proof/` to `.gitignore` and `"test:visual": "node scripts/visual-snapshot.mjs"` to `package.json`), configure the target route/flow, and run `npm run test:visual -- --filter <pattern>` to capture `390x844` (`fullPage: false`) mobile and `1280x800` desktop snapshots.
-   - **Tier 3 — Browser Subagent Fallback**: If headless Playwright is unavailable in the project, start the local dev server and delegate capturing the `390x844` and `1280x800` flow states to the `browser` subagent.
-2. **Mandatory Scoped Multimodal Self-Audit (`read_file`)**:
-   - Inspect **every PNG generated for the contract's target journey** via `read_file`. Do not glob unrelated historical files.
+   - **Tier 3 — Browser Subagent / Tool Fallback**: If headless Playwright is unavailable in the project, start the local dev server and delegate capturing the `390x844` and `1280x800` flow states to the `browser` subagent (or equivalent browser automation / Playwright MCP tool).
+2. **Mandatory Scoped Multimodal Self-Audit (`read_file` / `view_file` / `Read`)**:
+   - Inspect **every PNG generated for the contract's target journey** via your multimodal file viewer (`read_file`, `view_file`, or `Read`). Do not glob unrelated historical files.
 3. **Self-Reject & Fix Before Handoff**:
    - Mobile proof images must be viewport-clipped to `390x844`: **if a primary CTA is cut off or missing in `*-mobile.png`, it failed the mobile fold gate**.
    - Also self-reject unstyled classes, overlapping controls, duplicate banners/badges, clipped text, or developer jargon. Fix the code and re-capture snapshots before advancing.
