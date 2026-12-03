@@ -5,30 +5,67 @@
 <h1 align="center">UX Dispatch</h1>
 
 <p align="center">
-  <strong>Eliminate "localhost glue toil" in AI-assisted UI engineering.</strong><br/>
-  Two-phase UX authority &amp; autonomous verification workflow for Antigravity, Cursor, Claude Code, and Codex.
+  <strong>Align on the user flow in 2 minutes. Let your agent build, visually verify, and ship the PR without you babysitting <code>localhost</code>.</strong><br/>
+  Built natively for <strong>Google Antigravity</strong>, and portable to <strong>Cursor, Claude Code, Codex, and Windsurf</strong> via open <code>SKILL.md</code>.
 </p>
+
+---
+
+## How UX Dispatch Helps You (In Plain English)
+
+Without structure, UI tasks with coding agents turn *you* into the manual QA tester — spinning up `localhost`, resizing your browser, discovering a button is cut off on mobile, and going four rounds in chat.
+
+UX Dispatch replaces that back-and-forth with two slash commands:
+
+1. **Align in 2 minutes (`/ux-contract`) — *zero code touched***
+   Tell the agent what feature or fix you want. Instead of guessing and editing files right away, it looks at your current app, pushes back if an idea adds clutter, asks 1–3 quick multiple-choice questions on edge cases you might have missed, and writes down a short **3-tap user flow** ("the contract").
+2. **Step away while it builds, looks, and ships (`/ux-ship`) — *autonomous***
+   Once you say *"go"*, the agent creates a clean git branch, writes unit tests first, builds the UI with your existing design tokens, takes real phone-sized (`390x844`) and desktop (`1280x800`) screenshots, **visually inspects those screenshots itself** to fix cut-off buttons or broken layouts, runs your repo's checks, and opens a GitHub Pull Request.
+
+### What changes in your day-to-day
+- **Stop manually babysitting `localhost`:** The agent visually checks its own mobile and desktop screenshots before handing you a PR.
+- **No wasted code from misunderstood prompts:** `/ux-contract` locks the flow and edge cases *before* production files are edited.
+- **Primary buttons stay visible on phones:** Mobile checks clip strictly to a `390x844` screen so buttons pushed below the fold are caught immediately.
+- **Respects your existing app:** Reuses your project's CSS tokens and personas instead of inventing off-brand styles or leaking developer words (`JSON`, `localStorage`, `null`) into user labels.
 
 ---
 
 ## Why UX Dispatch Exists
 
-Most frontend agent workflows fail on Day-2 product iteration in two ways:
-1. **"Green tests, broken screen"**: Unit tests pass while primary mobile CTAs get pushed below the fold, CSS specificity breaks buttons, or developer jargon (`localStorage`, `JSON`, `schema`) leaks into user copy.
-2. **The `fullPage: true` vision blind spot**: Standard full-page Playwright screenshots stitch tall scrolling pages with no visible viewport boundary — causing multimodal models to miss below-the-fold regressions on mobile.
+Coding agents are great at generating brand-new pages from scratch ("Day 1") and passing unit tests. They break down when iterating on an existing product ("Day 2") in three predictable ways:
 
-**UX Dispatch** splits UI delivery into a fast interactive contract gate and an autonomous, fold-accurate execution pipeline:
+1. **Agents code before aligning:** Ask for a UI tweak and most agents immediately edit 8 files based on silent UX assumptions — adding extra confirmation modals, burying frequent actions, or building the wrong flow.
+2. **"Green tests, broken screen":** Unit tests pass in Node, so the agent declares victory while CSS specificity breaks buttons, a banner and badge repeat the same status message, or raw implementation terms leak into user-facing copy.
+3. **Full-page screenshots hide mobile bugs:** Standard Playwright `fullPage: true` captures stitch tall scrolling pages into one giant image with **no visible screen edge** — so multimodal vision models miss that the primary CTA got pushed off the bottom of a phone screen.
 
-| Phase | Slash Command | What It Does |
+**UX Dispatch closes all three gaps:** `/ux-contract` eliminates silent assumptions up front, and `/ux-ship` pairs test-first implementation with **viewport-clipped (`fullPage: false`) `390x844` mobile + `1280x800` desktop snapshots** that the agent must visually self-audit before opening a PR.
+
+---
+
+## Built for Antigravity, Portable Everywhere
+
+UX Dispatch is designed **Antigravity-first** as a native plugin bundle ([`plugin.json`](./plugin.json)), while authoring its core workflows in the open **`SKILL.md` standard** alongside a standalone Node + Playwright snapshot script ([`visual-snapshot.mjs`](./skills/ux-ship/scripts/visual-snapshot.mjs)) so you can bring the exact same workflow to other coding agents.
+
+| Capability | Google Antigravity (Native Plugin) | Cursor, Claude Code, Codex, Windsurf (`npx skills`) |
 | :--- | :--- | :--- |
-| **Phase 1: Align** | **`/ux-contract`** | Audits current UI snapshots & source code, enforces workspace personas and push-back rules, grills you on blind spots via multiple-choice questions (`ask_question`), traces `Step 1 → Step 2 → Step 3`, and locks a **5-Part Dispatch Contract** without touching production code. |
-| **Phase 2: Ship** | **`/ux-ship`** | Branches cleanly from `origin/main` pre-flight, writes deterministic tests first, captures scoped **`390x844` viewport-clipped mobile** + `1280x800` desktop multi-state snapshots (`~2s` per run), performs a mandatory multimodal self-audit (`read_file`), runs local CI-parity guardrails, and opens a pull request. |
+| **Two-phase workflow (`/ux-contract` → `/ux-ship`)** | Native plugin commands & suggested prompts ([`plugin.json`](./plugin.json)) | Portable slash skills via open `SKILL.md` |
+| **Edge-case grilling during `/ux-contract`** | Native clickable multiple-choice UI (`ask_question`) | Conversational multiple-choice questions in chat |
+| **Visual self-audit (`390x844` + `1280x800`)** | Playwright runner (`visual-snapshot.mjs`) **+** built-in `browser` subagent fallback | Playwright runner (`visual-snapshot.mjs`) + multimodal file read |
+| **Boundary vs. greenfield design skills** | Always-on [`rules/AGENTS.md`](./rules/AGENTS.md) coordinates automatically with `/gemini-frontend-design` | Optional — add boundary rules to your workspace `AGENTS.md` |
+| **Plugin updates** | Automatic `SessionStart` fast-forward hook ([`hooks.json`](./hooks.json)) syncs clean `main` installs every 15m | Re-run `npx skills add dneimke/ux-dispatch -g` |
+
+### How it fits alongside greenfield design skills (e.g. `/gemini-frontend-design`)
+
+UX Dispatch includes a lightweight lifecycle rule ([`rules/AGENTS.md`](./rules/AGENTS.md)) so aesthetic generation and ongoing product UX never collide:
+
+- **Phase 0 — Brand-New Aesthetic (`/gemini-frontend-design`):** Use when creating a brand-new landing page, marketing site, or initial design system from scratch.
+- **Phase 1 & 2 — Ongoing Product Iteration (`/ux-contract` → `/ux-ship`):** Use once an app has real workflows and established tokens. Workspace `AGENTS.md` ergonomics (such as dense 1-tap operational boards, domain shorthand, or monospace timers) take precedence over generic marketing-site checklists.
 
 ---
 
 ## Installation
 
-### Option 1: Google Antigravity Plugin (Full Bundle: Skills + Precedence Rule + Auto-Sync)
+### Option 1: Google Antigravity Plugin (Recommended — Full Bundle + Auto-Sync)
 
 Clone `main` directly into `~/.gemini/config/plugins/ux-dispatch`. A lightweight `SessionStart` hook ([`hooks.json`](./hooks.json)) automatically fast-forwards clean `main` installs from `origin/main` (throttled to every 15 minutes, silent when offline), so updates merged on GitHub or via cloud agents arrive automatically:
 
@@ -44,7 +81,7 @@ git clone --branch main --single-branch https://github.com/dneimke/ux-dispatch.g
 
 *(If you also develop on `ux-dispatch` itself, keep a separate working clone in e.g. `~/repos/ux-dispatch` so WIP feature branches never bleed into your active global plugin.)*
 
-### Option 2: `npx skills` CLI (Cursor, Claude Code, Codex, Windsurf, Antigravity)
+### Option 2: `npx skills` CLI (Cursor, Claude Code, Codex, Windsurf, or Antigravity Skills-Only)
 
 Install `/ux-contract` and `/ux-ship` globally (or per-workspace) using the open `SKILL.md` layout:
 
@@ -54,16 +91,7 @@ npx skills add dneimke/ux-dispatch -g
 
 ---
 
-## How It Composes With Aesthetic Design Skills (e.g. `/gemini-frontend-design`)
-
-UX Dispatch includes a lightweight boundary rule ([`rules/AGENTS.md`](./rules/AGENTS.md)) so aesthetic generation and iterative product UX never collide:
-
-- **Phase 0 — Greenfield Aesthetic (`/gemini-frontend-design`)**: Use when creating a brand-new landing page, marketing site, or initial token system from scratch.
-- **Phase 1 & 2 — Iterative Product Delivery (`/ux-contract` → `/ux-ship`)**: Use once a codebase has established users and design tokens. Workspace `AGENTS.md` ergonomics (such as dense 1-tap operational boards, domain shorthand, or monospace timers) take precedence over generic marketing-site checklists.
-
----
-
-## Bootstrapping `npm run test:visual` in Any Web Repo (30 Seconds)
+## Technical Reference: Bootstrapping `npm run test:visual` (30 Seconds)
 
 `/ux-ship` ships with a zero-config Playwright starter script at [`skills/ux-ship/scripts/visual-snapshot.mjs`](./skills/ux-ship/scripts/visual-snapshot.mjs) featuring:
 - **`--filter <pattern>` (`-f`) & `--list`**: Run only the target journey in `~2s` instead of snapshotting the entire app; fails fast with exit code `1` on typos.
@@ -79,7 +107,7 @@ To add it to a project manually (or ask `/ux-ship` to bootstrap it for you):
 
 ## Optional Workspace Binding (`AGENTS.md`)
 
-`/ux-contract` and `/ux-ship` auto-discover scripts from `package.json` and `.github/workflows/`. To bind domain-specific personas, push-back rules, or seeded `?mock=...` routes, drop a block like this into your project's `AGENTS.md`:
+`/ux-contract` and `/ux-ship` auto-discover scripts and tokens from `package.json`, stylesheets, and `.github/workflows/`. To bind domain-specific personas, push-back rules, or seeded `?mock=...` routes, drop a block like this into your project's `AGENTS.md`:
 
 ```markdown
 ## UX Dispatch Bindings
