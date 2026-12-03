@@ -28,21 +28,21 @@ Most frontend agent workflows fail on Day-2 product iteration in two ways:
 
 ## Installation
 
-### Option 1: Google Antigravity Plugin (Full Bundle: Skills + Precedence Rule)
+### Option 1: Google Antigravity Plugin (Full Bundle: Skills + Precedence Rule + Auto-Sync)
 
-Clone the repository anywhere on your machine and link it into `~/.gemini/config/plugins/ux-dispatch` so `git pull` updates take effect live with zero reinstalls:
+Clone `main` directly into `~/.gemini/config/plugins/ux-dispatch`. A lightweight `SessionStart` hook ([`hooks.json`](./hooks.json)) automatically fast-forwards clean `main` installs from `origin/main` (throttled to every 15 minutes, silent when offline), so updates merged on GitHub or via cloud agents arrive automatically:
 
-**Windows (PowerShell — uses a Directory Junction, no Admin required):**
+**Windows (PowerShell):**
 ```powershell
-git clone https://github.com/dneimke/ux-dispatch.git C:\repos\github\ux-dispatch
-& C:\repos\github\ux-dispatch\scripts\link-local.ps1
+git clone --branch main --single-branch https://github.com/dneimke/ux-dispatch.git "$HOME\.gemini\config\plugins\ux-dispatch"
 ```
 
 **macOS / Linux:**
 ```bash
-git clone https://github.com/dneimke/ux-dispatch.git ~/repos/ux-dispatch
-bash ~/repos/ux-dispatch/scripts/link-local.sh
+git clone --branch main --single-branch https://github.com/dneimke/ux-dispatch.git "$HOME/.gemini/config/plugins/ux-dispatch"
 ```
+
+*(If you also develop on `ux-dispatch` itself, keep a separate working clone in e.g. `~/repos/ux-dispatch` so WIP feature branches never bleed into your active global plugin.)*
 
 ### Option 2: `npx skills` CLI (Cursor, Claude Code, Codex, Windsurf, Antigravity)
 
@@ -98,11 +98,11 @@ To add it to a project manually (or ask `/ux-ship` to bootstrap it for you):
 ```text
 ux-dispatch/
 ├── plugin.json                                     # Antigravity plugin manifest
+├── hooks.json                                      # SessionStart auto-fast-forward hook (clean main installs)
 ├── assets/logo.svg                                 # Plugin icon
 ├── rules/AGENTS.md                                 # Lifecycle boundary vs. greenfield design skills
 ├── scripts/
-│   ├── link-local.ps1                              # Windows Directory Junction installer
-│   └── link-local.sh                               # macOS / Linux symlink installer
+│   └── auto-sync.mjs                               # Throttled, offline-safe git pull --ff-only helper
 └── skills/
     ├── ux-contract/
     │   └── SKILL.md                                # Phase 1: UX Authority & 5-Part Contract Gate

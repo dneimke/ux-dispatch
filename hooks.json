@@ -1,0 +1,11 @@
+{
+  "auto-sync-main": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./scripts/auto-sync.mjs",
+        "timeout": 8
+      }
+    ]
+  }
+}
