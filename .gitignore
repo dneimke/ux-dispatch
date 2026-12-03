@@ -3,3 +3,11 @@ Thumbs.db
 node_modules/
 .visual-proof/
 *.log
+*.mp4
+*.webm
+playwright-report/
+test-results/
+trace*.zip
+.gemini/
+.env
+.env.*

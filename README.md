@@ -9,6 +9,11 @@
   Built natively for <strong>Google Antigravity</strong>, and portable to <strong>Cursor, Claude Code, Codex, and Windsurf</strong> via open <code>SKILL.md</code>.
 </p>
 
+<p align="center">
+  <a href="https://github.com/dneimke/ux-dispatch/actions/workflows/ci.yml"><img src="https://github.com/dneimke/ux-dispatch/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+</p>
+
 ---
 
 ## How UX Dispatch Helps You (In Plain English)
@@ -21,6 +26,24 @@ UX Dispatch replaces that back-and-forth with two slash commands:
    Tell the agent what feature or fix you want. Instead of guessing and editing files right away, it looks at your current app, pushes back if an idea adds clutter, asks 1–3 quick multiple-choice questions on edge cases you might have missed, and writes down a short **3-tap user flow** ("the contract").
 2. **Step away while it builds, looks, and ships (`/ux-ship`) — *autonomous***
    Once you say *"go"*, the agent creates a clean git branch, writes unit tests first, builds the UI with your existing design tokens, takes real phone-sized (`390x844`) and desktop (`1280x800`) screenshots, **visually inspects those screenshots itself** to fix cut-off buttons or broken layouts, runs your repo's checks, and opens a GitHub Pull Request.
+
+```mermaid
+flowchart LR
+    subgraph P1["Phase 1: /ux-contract (No Code Edits)"]
+        A["1. Inspect Snapshots & Code"] --> B["2. UX Push-Back & Edge-Case Grill"]
+        B --> C["3. Lock 5-Part Contract"]
+    end
+
+    subgraph P2["Phase 2: /ux-ship (Autonomous Delivery)"]
+        D["Branch from origin/main"] --> E["Test-First Build + Design Tokens"]
+        E --> F["390x844 Mobile + 1280x800 Snapshots"]
+        F --> G{"Vision Self-Audit"}
+        G -- "CTA cut off / layout bug" --> E
+        G -- "Pass" --> H["CI Guardrails & Open PR"]
+    end
+
+    C -- "User approves" --> D
+```
 
 ### What changes in your day-to-day
 - **Stop manually babysitting `localhost`:** The agent visually checks its own mobile and desktop screenshots before handing you a PR.
@@ -39,6 +62,49 @@ Coding agents are great at generating brand-new pages from scratch ("Day 1") and
 3. **Full-page screenshots hide mobile bugs:** Standard Playwright `fullPage: true` captures stitch tall scrolling pages into one giant image with **no visible screen edge** — so multimodal vision models miss that the primary CTA got pushed off the bottom of a phone screen.
 
 **UX Dispatch closes all three gaps:** `/ux-contract` eliminates silent assumptions up front, and `/ux-ship` pairs test-first implementation with **viewport-clipped (`fullPage: false`) `390x844` mobile + `1280x800` desktop snapshots** that the agent must visually self-audit before opening a PR.
+
+---
+
+## Example 5-Part Dispatch Contract
+
+Here is what `/ux-contract` locks before `/ux-ship` touches a single line of application code:
+
+<details>
+<summary><strong>Example: 3-Tap Sideline Substitution (Match-Day Bench UI)</strong></summary>
+
+```markdown
+### 5-Part Dispatch Contract: Quick Sideline Substitution
+
+#### 1. Goal, Target Persona & Seeded Journey
+- Target Persona & User Impact: Volunteer sideline manager tracking live rotations in bright sunlight with split attention; completes a player swap in <= 3 taps without losing the live match clock.
+- Product Gate / Problem Solved: Eliminates multi-modal confirmation dialogs that caused missed interchanges during active play.
+- Route / Seeded URL: `/match?mock=live-half-1` (preloads active 18-player roster and running clock).
+- Push-Back Triage: Rejected a proposed "Are you sure?" modal in favor of immediate swap + 1-tap Undo toast; reuses existing `.bench-chip` and `.toast-action` primitives.
+
+#### 2. Locked 3-Tap User Journey
+- Step / Tap 1 (Entry): Tap an active on-field player pill in the top field grid (above `390x844` fold, >= 44px height, `.player-pill--active`).
+- Step / Tap 2 (Action): Tap a resting bench player in the sticky bottom bench tray (`.player-pill--bench`); swap highlights immediately and shows a non-blocking `Swapped #12 <-> #4 · Undo` bar.
+- Step / Tap 3 (Outcome): Interchange timestamp and rotation count persist immediately (< 0.5s) with zero modal interruption; tapping `Undo` within 5s reverts cleanly.
+
+#### 3. Component & State Architecture
+- Target Files: `src/components/BenchTray.tsx`, `src/state/rotations.ts`, `src/styles/board.css`, `tests/rotations.test.ts`
+- Design Tokens & Styling: `--surface-card`, `--accent-primary`, `--touch-min` (44px), existing `.player-pill` variants (zero ad-hoc hex values).
+- Invariants & Protected Contracts: Exported match summary totals remain unchanged; zero developer jargon (`localStorage`, `JSON`, `null`) in UI copy.
+
+#### 4. Edge Cases & Traps to Avoid
+- Viewport & Input: Both the active swap target and bench tray remain visible inside `390x844` portrait without horizontal scroll; rapid double-tap on the same player cancels selection instead of duplicating a swap.
+- Resilience: Reloading mid-match restores the active rotation state; empty bench displays `No bench players available` without collapsing layout height.
+- Traps to Avoid: Bench tray pushed below `844px` fold, layout jump when the Undo bar appears, or duplicate status banners.
+
+#### 5. Acceptance Criteria & Visual Proof Matrix
+- Deterministic Automated Tests: `npm test` asserts 1-tap selection, swap state transition, double-tap cancel, and Undo rollback.
+- Visual Proof Command & Snapshots: `npm run test:visual -- --filter sideline-sub` -> inspect `sideline-sub-step1-mobile.png`, `sideline-sub-step2-mobile.png`, `sideline-sub-step1-desktop.png`, `sideline-sub-step2-desktop.png` (`390x844` viewport-clipped).
+- Acceptance Criteria (Gherkin):
+  - Given a live match with players on field and bench, when the manager taps an on-field player then a bench player, their positions swap immediately and an Undo action appears without blocking the clock.
+  - Given a completed swap, when the manager taps Undo, the previous lineup and rotation count are restored.
+```
+
+</details>
 
 ---
 
