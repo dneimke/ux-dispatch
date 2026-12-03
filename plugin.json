@@ -1,17 +1,24 @@
 {
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "ux-dispatch",
   "displayName": "UX Dispatch",
   "description": "Two-phase UX delivery workflow: lock a 3-tap user journey contract with /ux-contract, then autonomously implement test-first, visually self-audit 390x844 mobile/desktop snapshots, and ship a PR with /ux-ship.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": {
     "name": "Darren Neimke",
     "url": "https://github.com/dneimke"
   },
   "homepage": "https://github.com/dneimke/ux-dispatch",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/dneimke/ux-dispatch.git"
-  },
+  "repository": "https://github.com/dneimke/ux-dispatch",
+  "license": "MIT",
+  "keywords": [
+    "ux",
+    "frontend",
+    "visual-testing",
+    "playwright",
+    "design-review",
+    "workflow"
+  ],
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Use /ux-contract to audit this flow, grill me on edge cases, and lock a dispatch contract",

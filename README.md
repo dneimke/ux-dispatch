@@ -130,7 +130,8 @@ ux-dispatch/
 ├── assets/logo.svg                                 # Plugin icon
 ├── rules/AGENTS.md                                 # Lifecycle boundary vs. greenfield design skills
 ├── scripts/
-│   └── auto-sync.mjs                               # Throttled, offline-safe git pull --ff-only helper
+│   ├── auto-sync.mjs                               # Throttled, offline-safe git pull --ff-only helper
+│   └── validate.mjs                                # Zero-dep manifest, SKILL.md, and contract parity check
 └── skills/
     ├── ux-contract/
     │   └── SKILL.md                                # Phase 1: UX Authority & 5-Part Contract Gate

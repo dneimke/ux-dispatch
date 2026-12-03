@@ -1,6 +1,6 @@
 # 5-Part Dispatch Contract & Workspace Bindings Reference
 
-Canonical contract schema shared by [`/ux-contract`](../../ux-contract/SKILL.md) (Phase 1) and [`/ux-ship`](../SKILL.md) (Phase 2).
+Canonical contract schema shared by `/ux-contract` (Phase 1) and [`/ux-ship`](../SKILL.md) (Phase 2).
 
 ## 5-Part Dispatch Contract Template
 
@@ -30,7 +30,7 @@ Canonical contract schema shared by [`/ux-contract`](../../ux-contract/SKILL.md)
 
 #### 5. Acceptance Criteria & Visual Proof Matrix
 - Deterministic Automated Tests: Specific unit/integration assertions to write first (`npm test` / project test runner).
-- Visual Proof Command & Snapshots: Scoped snapshot command (e.g., `npm run test:visual -- --filter <pattern>` or Playwright command) and exact `.visual-proof/*.png` filenames (`390x844` mobile + `1280x800` desktop across interactive steps) to inspect via `read_file`.
+- Visual Proof Command & Snapshots: Scoped snapshot command (e.g., `npm run test:visual -- --filter <pattern>` or Playwright command) and exact `.visual-proof/*.png` filenames (`390x844` mobile + `1280x800` desktop across interactive steps) to inspect via multimodal file viewer (`read_file` / `view_file` / `Read`).
 - Acceptance Criteria (Gherkin): 2–3 Given/When/Then scenarios covering the primary path and undo/recovery path.
 ```
 

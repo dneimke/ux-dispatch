@@ -101,9 +101,16 @@ const GENERATED_PNGS = new Set();
 function createStaticServer(rootDir) {
     const resolvedRoot = path.resolve(process.cwd(), rootDir);
     return http.createServer((req, res) => {
-        const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
+        let cleanUrl;
+        try {
+            cleanUrl = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
+        } catch {
+            res.writeHead(400).end('Bad request');
+            return;
+        }
         let target = path.resolve(resolvedRoot, `.${cleanUrl}`);
-        if (!target.startsWith(resolvedRoot)) {
+        const rel = path.relative(resolvedRoot, target);
+        if (rel.startsWith('..') || path.isAbsolute(rel)) {
             res.writeHead(403).end('Forbidden');
             return;
         }
