@@ -171,9 +171,9 @@ To add it to a project manually (or ask `/ux-ship` to bootstrap it for you):
 
 ---
 
-## Optional Workspace Binding (`AGENTS.md`)
+## Optional Workspace Binding (`AGENTS.md`) & Repo Setup (`/ux-init`)
 
-`/ux-contract` and `/ux-ship` auto-discover scripts and tokens from `package.json`, stylesheets, and `.github/workflows/`. To bind domain-specific personas, push-back rules, or seeded `?mock=...` routes, drop a block like this into your project's `AGENTS.md`:
+`/ux-contract` and `/ux-ship` auto-discover scripts and tokens from `package.json`, stylesheets, and `.github/workflows/`. To walk through setting up a new repository interactively — including `AGENTS.md` bindings, `scripts/visual-snapshot.mjs`, `.gitignore`, and optional `.agents/environment.json` — run **`/ux-init`**, or drop a block like this into your project's `AGENTS.md`:
 
 ```markdown
 ## UX Dispatch Bindings
@@ -199,6 +199,8 @@ ux-dispatch/
 │   ├── auto-sync.mjs                               # Throttled, offline-safe git pull --ff-only helper
 │   └── validate.mjs                                # Zero-dep manifest, SKILL.md, and contract parity check
 └── skills/
+    ├── ux-init/
+    │   └── SKILL.md                                # Interactive repo context, AGENTS.md & visual runner setup
     ├── ux-contract/
     │   └── SKILL.md                                # Phase 1: UX Authority & 5-Part Contract Gate
     └── ux-ship/
