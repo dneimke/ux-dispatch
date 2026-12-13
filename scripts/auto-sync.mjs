@@ -9,13 +9,16 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_INTERVAL_MS = 15 * 60 * 1000;
 const GIT_TIMEOUT_MS = 4500;
+const EXPECTED_REMOTE_RE = /(?:^|[/:])ux-dispatch(?:\.git)?$/i;
 
 function readStampPath() {
-    const baseDir = process.env.PLUGIN_DATA || os.tmpdir();
-    fs.mkdirSync(baseDir, { recursive: true });
+    const baseDir = process.env.PLUGIN_DATA || path.join(os.homedir(), '.cache', 'ux-dispatch');
+    fs.mkdirSync(baseDir, { recursive: true, mode: 0o700 });
     return path.join(baseDir, 'ux-dispatch-sync-stamp.json');
 }
 
@@ -30,7 +33,7 @@ function shouldSkipByThrottle(stampPath, intervalMs) {
 
 function writeStamp(stampPath) {
     try {
-        fs.writeFileSync(stampPath, JSON.stringify({ lastCheckMs: Date.now() }), 'utf8');
+        fs.writeFileSync(stampPath, JSON.stringify({ lastCheckMs: Date.now() }), { encoding: 'utf8', mode: 0o600 });
     } catch {
         // Ignore stamp write failures in restricted environments
     }
@@ -48,11 +51,15 @@ function runGit(args, cwd) {
 
 function tryFastForward(repoRoot) {
     if (!fs.existsSync(path.join(repoRoot, '.git'))) return;
+    if (!fs.existsSync(path.join(repoRoot, 'plugin.json'))) return;
     if (process.env.UX_DISPATCH_NO_SYNC === '1') return;
 
     const intervalMs = Number(process.env.UX_DISPATCH_SYNC_INTERVAL_MS) || DEFAULT_INTERVAL_MS;
     const stampPath = readStampPath();
     if (shouldSkipByThrottle(stampPath, intervalMs)) return;
+
+    const remoteUrl = runGit(['remote', 'get-url', 'origin'], repoRoot);
+    if (!EXPECTED_REMOTE_RE.test(remoteUrl)) return;
 
     const branch = runGit(['rev-parse', '--abbrev-ref', 'HEAD'], repoRoot);
     if (branch !== 'main') return;
@@ -68,7 +75,7 @@ function tryFastForward(repoRoot) {
 process.stdin.resume();
 process.stdin.on('end', () => {
     try {
-        tryFastForward(process.cwd());
+        tryFastForward(PLUGIN_ROOT);
     } catch {
         // Offline, auth, or non-git installs fail silently without interrupting session startup
     } finally {

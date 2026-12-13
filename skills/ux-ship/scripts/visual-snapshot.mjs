@@ -14,7 +14,6 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from 'playwright';
 
 const OUTPUT_DIR = path.resolve(process.cwd(), '.visual-proof');
 const VIEWPORTS = [
@@ -58,9 +57,36 @@ const MIME_TYPES = {
     '.woff2': 'font/woff2'
 };
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
 function parsePositiveInt(raw, fallback) {
     const parsed = Number.parseInt(String(raw ?? ''), 10);
     return parsed > 0 ? parsed : fallback;
+}
+
+function validateBaseUrl(rawUrl, allowRemote) {
+    if (!rawUrl) return '';
+    let parsed;
+    try {
+        parsed = new URL(rawUrl);
+    } catch {
+        throw new Error(`Invalid --url / VISUAL_BASE_URL: "${rawUrl}"`);
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        throw new Error(`Blocked unsupported URL protocol "${parsed.protocol}". Only http: and https: are allowed.`);
+    }
+    if (!allowRemote && !LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
+        throw new Error(`Blocked non-loopback target "${parsed.hostname}". Pass --allow-remote to opt in explicitly.`);
+    }
+    return parsed.origin + parsed.pathname.replace(/\/$/, '');
+}
+
+function sanitizeSnapshotName(name) {
+    const cleaned = String(name ?? '').trim().replace(/[^a-zA-Z0-9._-]/g, '_');
+    if (!cleaned || cleaned.startsWith('.') || cleaned.includes('..')) {
+        throw new Error(`Invalid snapshot name "${name}"`);
+    }
+    return cleaned;
 }
 
 function parseCli(argv) {
@@ -75,6 +101,7 @@ function parseCli(argv) {
             list: { type: 'boolean', default: false },
             clean: { type: 'boolean', default: false },
             'full-page': { type: 'boolean', default: false },
+            'allow-remote': { type: 'boolean', default: false },
             scale: { type: 'string' },
             concurrency: { type: 'string' }
         }
@@ -83,13 +110,16 @@ function parseCli(argv) {
         .flatMap(entry => String(entry).split(','))
         .map(token => token.trim().toLowerCase())
         .filter(Boolean);
+    const allowRemote = Boolean(values['allow-remote']);
+    const rawUrl = values.url ? String(values.url) : (process.env.VISUAL_BASE_URL || '');
     return {
         filters,
-        baseUrl: values.url ? String(values.url).replace(/\/$/, '') : (process.env.VISUAL_BASE_URL || ''),
+        baseUrl: validateBaseUrl(rawUrl, allowRemote),
         staticDir: String(values.dir || process.env.VISUAL_STATIC_DIR || 'src'),
         listOnly: Boolean(values.list),
         clean: Boolean(values.clean),
         fullPage: Boolean(values['full-page']),
+        allowRemote,
         scale: parsePositiveInt(values.scale, 1),
         concurrency: parsePositiveInt(values.concurrency, 4)
     };
@@ -98,8 +128,13 @@ function parseCli(argv) {
 const CLI = parseCli(process.argv.slice(2));
 const GENERATED_PNGS = new Set();
 
+function hasHiddenSegment(relPath) {
+    return relPath.split(/[\\/]+/).some(seg => seg.startsWith('.') && seg !== '.');
+}
+
 function createStaticServer(rootDir) {
     const resolvedRoot = path.resolve(process.cwd(), rootDir);
+    const realRoot = fs.realpathSync(resolvedRoot);
     return http.createServer((req, res) => {
         let cleanUrl;
         try {
@@ -108,9 +143,9 @@ function createStaticServer(rootDir) {
             res.writeHead(400).end('Bad request');
             return;
         }
-        let target = path.resolve(resolvedRoot, `.${cleanUrl}`);
-        const rel = path.relative(resolvedRoot, target);
-        if (rel.startsWith('..') || path.isAbsolute(rel)) {
+        let target = path.resolve(realRoot, `.${cleanUrl}`);
+        const rel = path.relative(realRoot, target);
+        if (rel.startsWith('..') || path.isAbsolute(rel) || hasHiddenSegment(rel)) {
             res.writeHead(403).end('Forbidden');
             return;
         }
@@ -121,9 +156,30 @@ function createStaticServer(rootDir) {
             res.writeHead(404).end('Not found');
             return;
         }
-        const ext = path.extname(target).toLowerCase();
+        let realTarget;
+        try {
+            realTarget = fs.realpathSync(target);
+        } catch {
+            res.writeHead(404).end('Not found');
+            return;
+        }
+        const realRel = path.relative(realRoot, realTarget);
+        if (realRel.startsWith('..') || path.isAbsolute(realRel) || hasHiddenSegment(realRel)) {
+            res.writeHead(403).end('Forbidden');
+            return;
+        }
+        if (!fs.statSync(realTarget).isFile()) {
+            res.writeHead(403).end('Forbidden');
+            return;
+        }
+        const ext = path.extname(realTarget).toLowerCase();
         res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-        fs.createReadStream(target).pipe(res);
+        const stream = fs.createReadStream(realTarget);
+        stream.on('error', () => {
+            if (!res.headersSent) res.writeHead(500);
+            res.end('Internal error');
+        });
+        stream.pipe(res);
     });
 }
 
@@ -192,13 +248,19 @@ async function main() {
     const takeSnapshot = async (page, name, vp, opts = {}) => {
         // Mobile defaults to viewport-clipped (390x844) so below-the-fold CTA bugs are immediately visible
         const fullPage = opts.fullPage ?? (CLI.fullPage ? true : vp.name !== 'mobile');
-        const file = `${name}-${vp.name}.png`;
-        const filePath = path.join(OUTPUT_DIR, file);
+        const safeName = sanitizeSnapshotName(name);
+        const file = `${safeName}-${vp.name}.png`;
+        const filePath = path.resolve(OUTPUT_DIR, file);
+        const rel = path.relative(OUTPUT_DIR, filePath);
+        if (rel.startsWith('..') || path.isAbsolute(rel)) {
+            throw new Error(`Refused snapshot write outside .visual-proof/: ${filePath}`);
+        }
         GENERATED_PNGS.add(file);
         await page.screenshot({ path: filePath, fullPage });
-        results.push({ name, viewport: vp.name, size: `${vp.width}x${vp.height}`, file, bytes: fs.statSync(filePath).size });
+        results.push({ name: safeName, viewport: vp.name, size: `${vp.width}x${vp.height}`, file, bytes: fs.statSync(filePath).size });
     };
 
+    const { chromium } = await import('playwright');
     const browser = await chromium.launch({ headless: true });
     try {
         const screenTasks = plan.screens.map(screen => async () => {

@@ -137,8 +137,37 @@ assert(
     contractInPhase1 === contractInPhase2Ref,
     '5-Part Dispatch Contract template drifted between ux-contract/SKILL.md and ux-ship/references/dispatch-contract.md'
 );
+for (const requiredClause of [
+    'Target Files (Write Scope)',
+    'Protected / Out-of-Scope Files',
+    'Security & Trust-Boundary Primitives',
+    'Security & Abuse Cases',
+    'Deterministic Automated Tests (Positive & Negative)',
+    "NODE_ENV !== 'production'"
+]) {
+    assert(
+        contractInPhase1 && contractInPhase1.includes(requiredClause),
+        `5-Part Dispatch Contract missing required security guardrail clause: "${requiredClause}"`
+    );
+}
 
-// 5. Smoke-test scripts/auto-sync.mjs & syntax-check visual-snapshot.mjs
+// 5. Enforce SHA-pinned GitHub Actions in .github/workflows/*.yml
+const workflowsDir = path.join(ROOT, '.github/workflows');
+if (fs.existsSync(workflowsDir)) {
+    for (const file of fs.readdirSync(workflowsDir).filter(f => /\.ya?ml$/.test(f))) {
+        const wfText = fs.readFileSync(path.join(workflowsDir, file), 'utf8');
+        for (const match of wfText.matchAll(/^\s*-?\s*uses:\s*([^\s#]+)/gm)) {
+            const ref = match[1].trim();
+            if (ref.startsWith('./')) continue;
+            assert(
+                /^[^@]+@[0-9a-f]{40}$/.test(ref),
+                `.github/workflows/${file} action "${ref}" must be pinned to a full 40-char commit SHA`
+            );
+        }
+    }
+}
+
+// 6. Smoke-test scripts/auto-sync.mjs & visual-snapshot.mjs security guardrails
 const hookOut = execFileSync(process.execPath, [path.join(ROOT, 'scripts/auto-sync.mjs')], {
     cwd: ROOT,
     input: '{}',
@@ -147,10 +176,28 @@ const hookOut = execFileSync(process.execPath, [path.join(ROOT, 'scripts/auto-sy
 }).trim();
 assert(hookOut === '{}', `scripts/auto-sync.mjs expected "{}" on stdout, got: ${hookOut}`);
 
-execFileSync(process.execPath, ['--check', path.join(ROOT, 'skills/ux-ship/scripts/visual-snapshot.mjs')], {
+const visualScript = path.join(ROOT, 'skills/ux-ship/scripts/visual-snapshot.mjs');
+execFileSync(process.execPath, ['--check', visualScript], {
     cwd: ROOT,
     stdio: 'pipe'
 });
+
+function expectsFail(args, label) {
+    let failed = false;
+    try {
+        execFileSync(process.execPath, [visualScript, ...args], { cwd: ROOT, stdio: 'pipe' });
+    } catch {
+        failed = true;
+    }
+    assert(failed, `visual-snapshot.mjs should reject ${label}`);
+}
+
+execFileSync(process.execPath, [visualScript, '--url', 'http://127.0.0.1:5173', '--list'], {
+    cwd: ROOT,
+    stdio: 'pipe'
+});
+expectsFail(['--url', 'file:///etc/passwd', '--list'], 'file:// protocol');
+expectsFail(['--url', 'http://169.254.169.254/latest/meta-data/', '--list'], 'non-loopback SSRF URL');
 
 if (errors.length > 0) {
     console.error('Validation failed:');
@@ -158,4 +205,4 @@ if (errors.length > 0) {
     process.exit(1);
 }
 
-console.log(`Validated plugin "${plugin.name}@${plugin.version}", ${skillFolders.length} skills, contract parity, and helper scripts.`);
+console.log(`Validated plugin "${plugin.name}@${plugin.version}", ${skillFolders.length} skills, contract parity, CI pinning, and helper scripts.`);
