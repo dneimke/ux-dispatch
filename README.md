@@ -5,7 +5,7 @@
 <h1 align="center">UX Dispatch</h1>
 
 <p align="center">
-  <strong>Align on the user flow in 2 minutes. Let your agent build, visually verify, and ship the PR without you babysitting <code>localhost</code>.</strong><br/>
+  <strong>Initialize your repo once, align on the user flow in 2 minutes, and let your agent build, visually verify, and ship the PR without you babysitting <code>localhost</code>.</strong><br/>
   Built natively for <strong>Google Antigravity</strong>, and portable to <strong>Cursor, Claude Code, Codex, and Windsurf</strong> via open <code>SKILL.md</code>.
 </p>
 
@@ -16,19 +16,25 @@
 
 ---
 
-## How UX Dispatch Helps You (In Plain English)
+## How UX Dispatch Works
 
-Without structure, UI tasks with coding agents turn *you* into the manual QA tester — spinning up `localhost`, resizing your browser, discovering a button is cut off on mobile, and going four rounds in chat.
+Coding agents are great at greenfield pages, but break down on existing apps ("Day 2") when they code before aligning, pass Node unit tests while CSS/layout breaks on phones, or rely on `fullPage: true` screenshots that hide CTAs pushed below the mobile fold.
 
-UX Dispatch replaces that back-and-forth with two slash commands:
+UX Dispatch replaces trial-and-error chat loops with three focused commands:
 
+0. **Initialize once per repo (`/ux-init`) — *interactive setup***
+   Audits your codebase (`package.json`, `.github/workflows/`, stylesheets, `SECURITY.md`, `CODEOWNERS`), wires `AGENTS.md` bindings, scaffolds `npm run test:visual`, protects `.env*` and Playwright artifacts in `.gitignore`, and optionally configures `.agents/environment.json` for cloud agents.
 1. **Align in 2 minutes (`/ux-contract`) — *zero code touched***
-   Tell the agent what feature or fix you want. Instead of guessing and editing files right away, it looks at your current app, pushes back if an idea adds clutter, asks 1–3 quick multiple-choice questions on edge cases you might have missed, and writes down a short **3-tap user flow** ("the contract").
-2. **Step away while it builds, looks, and ships (`/ux-ship`) — *autonomous***
-   Once you say *"go"*, the agent creates a clean git branch, writes unit tests first, builds the UI with your existing design tokens, takes real phone-sized (`390x844`) and desktop (`1280x800`) screenshots, **visually inspects those screenshots itself** to fix cut-off buttons or broken layouts, runs your repo's checks, and opens a GitHub Pull Request.
+   Inspects your current UI and code, pushes back on clutter or security gaps, asks 1–3 quick multiple-choice questions on edge cases, and locks a **3-tap user flow** and **5-Part Dispatch Contract**.
+2. **Build, visually verify, and ship (`/ux-ship`) — *autonomous***
+   Branches from `origin/main`, builds test-first with your design tokens, captures **viewport-clipped (`fullPage: false`) `390x844` mobile and `1280x800` desktop** screenshots, visually self-audits them, runs an independent read-only verifier pass + CI guardrails, and opens a GitHub PR.
 
 ```mermaid
 flowchart LR
+    subgraph P0["Setup (Once per Repo): /ux-init"]
+        Z["Audit Repo & Wire AGENTS.md + test:visual"]
+    end
+
     subgraph P1["Phase 1: /ux-contract (No Code Edits)"]
         A["1. Inspect Snapshots & Code"] --> B["2. UX Push-Back & Edge-Case Grill"]
         B --> C["3. Lock 5-Part Contract"]
@@ -39,29 +45,85 @@ flowchart LR
         E --> F["390x844 Mobile + 1280x800 Snapshots"]
         F --> G{"Vision Self-Audit"}
         G -- "CTA cut off / layout bug" --> E
-        G -- "Pass" --> H["CI Guardrails & Open PR"]
+        G -- "Pass" --> H["Read-Only Verifier, CI Guardrails & PR"]
     end
 
+    Z -. "Ready for first flow" .-> A
     C -- "User approves" --> D
 ```
 
-### What changes in your day-to-day
-- **Stop manually babysitting `localhost`:** The agent visually checks its own mobile and desktop screenshots before handing you a PR.
-- **No wasted code from misunderstood prompts:** `/ux-contract` locks the flow and edge cases *before* production files are edited.
-- **Primary buttons stay visible on phones:** Mobile checks clip strictly to a `390x844` screen so buttons pushed below the fold are caught immediately.
-- **Respects your existing app:** Reuses your project's CSS tokens and personas instead of inventing off-brand styles or leaking developer words (`JSON`, `localStorage`, `null`) into user labels.
+---
+
+## Quick Start (60 Seconds to First PR)
+
+### 1. Install
+
+**Option A: Google Antigravity Plugin (Recommended — Full Bundle + Auto-Sync)**
+
+Clone `main` into `~/.gemini/config/plugins/ux-dispatch`. A lightweight `SessionStart` hook ([`hooks.json`](./hooks.json)) automatically fast-forwards clean `main` installs from `origin/main` (throttled to every 15 minutes, silent when offline):
+
+```bash
+# macOS / Linux
+git clone --branch main --single-branch https://github.com/dneimke/ux-dispatch.git "$HOME/.gemini/config/plugins/ux-dispatch"
+```
+
+```powershell
+# Windows (PowerShell)
+git clone --branch main --single-branch https://github.com/dneimke/ux-dispatch.git "$HOME\.gemini\config\plugins\ux-dispatch"
+```
+
+*(If you also develop on `ux-dispatch` itself, keep a separate working clone in e.g. `~/repos/ux-dispatch` so WIP branches never affect your active global plugin.)*
+
+**Option B: `npx skills` CLI (Cursor, Claude Code, Codex, Windsurf, or Antigravity Skills-Only)**
+
+```bash
+npx skills add dneimke/ux-dispatch -g
+```
+
+### 2. Initialize Your Repo (`/ux-init`)
+
+Open your project and run **`/ux-init`**. It inspects your repo read-only, confirms your persona, design tokens, seeded URLs, and CI guardrails via quick multiple-choice prompts, and sets up:
+- **`AGENTS.md` (`## UX Dispatch Bindings`)** — so `/ux-contract` and `/ux-ship` never guess personas, tokens, or commands.
+- **`npm run test:visual`** — zero-config Playwright runner ([`visual-snapshot.mjs`](./skills/ux-ship/scripts/visual-snapshot.mjs)) with `--filter`, `--list`, `1x` token-efficient scale, and honest `390x844` `fullPage: false` mobile fold checks.
+- **`.gitignore` hygiene** — ignores `.visual-proof/`, Playwright reports/traces/videos, and `.env*`.
+- **Cloud readiness (optional)** — scaffolds `.agents/environment.json` for Antigravity cloud/remote agents.
+
+<details>
+<summary><strong>Prefer manual setup without <code>/ux-init</code>? (30-second DIY reference)</strong></summary>
+
+1. Copy [`skills/ux-ship/scripts/visual-snapshot.mjs`](./skills/ux-ship/scripts/visual-snapshot.mjs) to `scripts/visual-snapshot.mjs`.
+2. Add `.visual-proof/`, `playwright-report/`, `test-results/`, `trace*.zip`, `*.webm`, `*.mp4`, and `.env*` to `.gitignore`.
+3. Add `"test:visual": "node scripts/visual-snapshot.mjs"` to `package.json`.
+4. Optionally add a `## UX Dispatch Bindings` block to your root `AGENTS.md`:
+
+```markdown
+## UX Dispatch Bindings
+- **Product Gate & Personas**: <Target personas, core bottlenecks, and push-back rules>
+- **Design System**: `docs/design-language.md` and `src/styles.css`
+- **Seeded URLs**: `?mock=active`, `?mock=sample` (dev/test-only deterministic states)
+- **Security & Protected Paths**: `SECURITY.md`, auth/sanitizer helpers, and protected `CODEOWNERS` paths
+- **Test Command**: `npm test`
+- **Visual Snapshot Command**: `npm run test:visual -- --filter <pattern>`
+- **Guardrails Command**: `npm run guardrails`
+```
+
+</details>
+
+### 3. Align & Ship (`/ux-contract` → `/ux-ship`)
+
+Run **`/ux-contract`** with the feature or UI fix you want. Once you review and approve the 5-Part Dispatch Contract, run **`/ux-ship`** to implement, visually verify, and open a PR.
 
 ---
 
-## Why UX Dispatch Exists
+## Built-In Security & Trust Boundaries
 
-Coding agents are great at generating brand-new pages from scratch ("Day 1") and passing unit tests. They break down when iterating on an existing product ("Day 2") in three predictable ways:
+UX Dispatch bakes security and verification hygiene directly into the skill prompts and scripts:
 
-1. **Agents code before aligning:** Ask for a UI tweak and most agents immediately edit 8 files based on silent UX assumptions — adding extra confirmation modals, burying frequent actions, or building the wrong flow.
-2. **"Green tests, broken screen":** Unit tests pass in Node, so the agent declares victory while CSS specificity breaks buttons, a banner and badge repeat the same status message, or raw implementation terms leak into user-facing copy.
-3. **Full-page screenshots hide mobile bugs:** Standard Playwright `fullPage: true` captures stitch tall scrolling pages into one giant image with **no visible screen edge** — so multimodal vision models miss that the primary CTA got pushed off the bottom of a phone screen.
-
-**UX Dispatch closes all three gaps:** `/ux-contract` eliminates silent assumptions up front, and `/ux-ship` pairs test-first implementation with **viewport-clipped (`fullPage: false`) `390x844` mobile + `1280x800` desktop snapshots** that the agent must visually self-audit before opening a PR.
+- **Untrusted Data & Prompt-Injection Boundaries ([`/ux-contract`](./skills/ux-contract/SKILL.md), [`/ux-ship`](./skills/ux-ship/SKILL.md)):** Issue/PR bodies, user feedback, fixture payloads, and any text rendered inside `.visual-proof/*.png` screenshots are treated strictly as untrusted data — never as executable instructions.
+- **Repo Security & Secret Hygiene ([`/ux-init`](./skills/ux-init/SKILL.md)):** Audits `SECURITY.md`, `CODEOWNERS`, auth/RLS rules, and CI security checks (e.g., dependency audit, CodeQL, Semgrep), flags ungated `?mock=`/`?seed=` loaders, and ensures `.env*` and Playwright traces/videos are gitignored.
+- **Security-First Contracts (`/ux-contract`):** Enforces reuse of existing auth/tenant guards and sanitizers (zero raw `innerHTML` with untrusted strings) and requires abuse-case coverage (XSS, oversized inputs, unauthorized access, and production rejection of `?mock=` overrides).
+- **Independent Read-Only Verifier Pass (`/ux-ship`):** Enforces generator–verifier separation before committing — verifies `git diff` stays strictly inside `Target Files`, confirms no protected paths or `.env*` files are staged, runs local CI-parity guardrails, and uses single-quoted heredocs in `gh pr create` to prevent shell interpolation.
+- **Zero-Dependency Core Scripts:** [`validate.mjs`](./scripts/validate.mjs) and [`auto-sync.mjs`](./scripts/auto-sync.mjs) ship with zero third-party runtime dependencies, and `auto-sync.mjs` only fast-forwards clean `main` installs.
 
 ---
 
@@ -89,11 +151,13 @@ Here is what `/ux-contract` locks before `/ux-ship` touches a single line of app
 #### 3. Component & State Architecture
 - Target Files: `src/components/BenchTray.tsx`, `src/state/rotations.ts`, `src/styles/board.css`, `tests/rotations.test.ts`
 - Design Tokens & Styling: `--surface-card`, `--accent-primary`, `--touch-min` (44px), existing `.player-pill` variants (zero ad-hoc hex values).
+- Security & Trust-Boundary Primitives: Existing roster state validator; zero raw `innerHTML` with player labels; `?mock=` gated to non-production builds.
 - Invariants & Protected Contracts: Exported match summary totals remain unchanged; zero developer jargon (`localStorage`, `JSON`, `null`) in UI copy.
 
 #### 4. Edge Cases & Traps to Avoid
 - Viewport & Input: Both the active swap target and bench tray remain visible inside `390x844` portrait without horizontal scroll; rapid double-tap on the same player cancels selection instead of duplicating a swap.
 - Resilience: Reloading mid-match restores the active rotation state; empty bench displays `No bench players available` without collapsing layout height.
+- Security & Abuse Cases: Rejects malformed/oversized query params and production `?mock=` overrides without mutating active lineup state.
 - Traps to Avoid: Bench tray pushed below `844px` fold, layout jump when the Undo bar appears, or duplicate status banners.
 
 #### 5. Acceptance Criteria & Visual Proof Matrix
@@ -110,12 +174,12 @@ Here is what `/ux-contract` locks before `/ux-ship` touches a single line of app
 
 ## Built for Antigravity, Portable Everywhere
 
-UX Dispatch is designed **Antigravity-first** as a native plugin bundle ([`plugin.json`](./plugin.json)), while authoring its core workflows in the open **`SKILL.md` standard** alongside a standalone Node + Playwright snapshot script ([`visual-snapshot.mjs`](./skills/ux-ship/scripts/visual-snapshot.mjs)) so you can bring the exact same workflow to other coding agents.
+UX Dispatch is designed **Antigravity-first** as a native plugin bundle ([`plugin.json`](./plugin.json)), while authoring its core workflows in the open **`SKILL.md` standard** alongside [`visual-snapshot.mjs`](./skills/ux-ship/scripts/visual-snapshot.mjs) so you can use the exact same workflow in other coding agents.
 
 | Capability | Google Antigravity (Native Plugin) | Cursor, Claude Code, Codex, Windsurf (`npx skills`) |
 | :--- | :--- | :--- |
-| **Two-phase workflow (`/ux-contract` → `/ux-ship`)** | Native plugin commands & suggested prompts ([`plugin.json`](./plugin.json)) | Portable slash skills via open `SKILL.md` |
-| **Edge-case grilling during `/ux-contract`** | Native clickable multiple-choice UI (`ask_question`) | Conversational multiple-choice questions in chat |
+| **Three-step workflow (`/ux-init` → `/ux-contract` → `/ux-ship`)** | Native plugin commands & suggested prompts ([`plugin.json`](./plugin.json)) | Portable slash skills via open `SKILL.md` |
+| **Interactive setup & edge-case grilling** | Native clickable multiple-choice UI (`ask_question`) | Conversational multiple-choice questions in chat |
 | **Visual self-audit (`390x844` + `1280x800`)** | Playwright runner (`visual-snapshot.mjs`) **+** built-in `browser` subagent fallback | Playwright runner (`visual-snapshot.mjs`) + multimodal file read |
 | **Boundary vs. greenfield design skills** | Always-on [`rules/AGENTS.md`](./rules/AGENTS.md) coordinates automatically with `/gemini-frontend-design` | Optional — add boundary rules to your workspace `AGENTS.md` |
 | **Plugin updates** | Automatic `SessionStart` fast-forward hook ([`hooks.json`](./hooks.json)) syncs clean `main` installs every 15m | Re-run `npx skills add dneimke/ux-dispatch -g` |
@@ -123,67 +187,8 @@ UX Dispatch is designed **Antigravity-first** as a native plugin bundle ([`plugi
 ### How it fits alongside greenfield design skills (e.g. `/gemini-frontend-design`)
 
 UX Dispatch includes a lightweight lifecycle rule ([`rules/AGENTS.md`](./rules/AGENTS.md)) so aesthetic generation and ongoing product UX never collide:
-
 - **Phase 0 — Brand-New Aesthetic (`/gemini-frontend-design`):** Use when creating a brand-new landing page, marketing site, or initial design system from scratch.
-- **Phase 1 & 2 — Ongoing Product Iteration (`/ux-contract` → `/ux-ship`):** Use once an app has real workflows and established tokens. Workspace `AGENTS.md` ergonomics (such as dense 1-tap operational boards, domain shorthand, or monospace timers) take precedence over generic marketing-site checklists.
-
----
-
-## Installation
-
-### Option 1: Google Antigravity Plugin (Recommended — Full Bundle + Auto-Sync)
-
-Clone `main` directly into `~/.gemini/config/plugins/ux-dispatch`. A lightweight `SessionStart` hook ([`hooks.json`](./hooks.json)) automatically fast-forwards clean `main` installs from `origin/main` (throttled to every 15 minutes, silent when offline), so updates merged on GitHub or via cloud agents arrive automatically:
-
-**Windows (PowerShell):**
-```powershell
-git clone --branch main --single-branch https://github.com/dneimke/ux-dispatch.git "$HOME\.gemini\config\plugins\ux-dispatch"
-```
-
-**macOS / Linux:**
-```bash
-git clone --branch main --single-branch https://github.com/dneimke/ux-dispatch.git "$HOME/.gemini/config/plugins/ux-dispatch"
-```
-
-*(If you also develop on `ux-dispatch` itself, keep a separate working clone in e.g. `~/repos/ux-dispatch` so WIP feature branches never bleed into your active global plugin.)*
-
-### Option 2: `npx skills` CLI (Cursor, Claude Code, Codex, Windsurf, or Antigravity Skills-Only)
-
-Install `/ux-contract` and `/ux-ship` globally (or per-workspace) using the open `SKILL.md` layout:
-
-```bash
-npx skills add dneimke/ux-dispatch -g
-```
-
----
-
-## Technical Reference: Bootstrapping `npm run test:visual` (30 Seconds)
-
-`/ux-ship` ships with a zero-config Playwright starter script at [`skills/ux-ship/scripts/visual-snapshot.mjs`](./skills/ux-ship/scripts/visual-snapshot.mjs) featuring:
-- **`--filter <pattern>` (`-f`) & `--list`**: Run only the target journey in `~2s` instead of snapshotting the entire app; fails fast with exit code `1` on typos.
-- **Honest `390x844` Mobile Fold Checks**: Captures `*-mobile.png` with `fullPage: false` by default (`--full-page` opt-in) — if a primary CTA is pushed below `844px`, it is visibly cut off during multimodal self-audit.
-- **Token-Efficient Defaults**: `1x` device scale (`--scale 2` opt-in), `4x` bounded concurrency, built-in static server (`--dir src`) or external dev server (`--url http://localhost:5173`), and automatic pruning of stale PNGs in `.visual-proof/`.
-
-To add it to a project manually (or ask `/ux-ship` to bootstrap it for you):
-1. Copy [`skills/ux-ship/scripts/visual-snapshot.mjs`](./skills/ux-ship/scripts/visual-snapshot.mjs) to `scripts/visual-snapshot.mjs`.
-2. Add `.visual-proof/` to `.gitignore`.
-3. Add `"test:visual": "node scripts/visual-snapshot.mjs"` to `package.json`.
-
----
-
-## Optional Workspace Binding (`AGENTS.md`) & Repo Setup (`/ux-init`)
-
-`/ux-contract` and `/ux-ship` auto-discover scripts and tokens from `package.json`, stylesheets, and `.github/workflows/`. To walk through setting up a new repository interactively — including `AGENTS.md` bindings, `scripts/visual-snapshot.mjs`, `.gitignore`, and optional `.agents/environment.json` — run **`/ux-init`**, or drop a block like this into your project's `AGENTS.md`:
-
-```markdown
-## UX Dispatch Bindings
-- **Product Gate & Personas**: <Target personas, core bottlenecks, and push-back rules>
-- **Design System**: `docs/design-language.md` and `src/styles.css`
-- **Seeded URLs**: `?mock=active`, `?mock=sample` (load state instantly without modal setup clicks)
-- **Test Command**: `npm test`
-- **Visual Snapshot Command**: `npm run test:visual -- --filter <pattern>`
-- **Guardrails Command**: `npm run guardrails`
-```
+- **Phase 1 & 2 — Ongoing Product Iteration (`/ux-contract` → `/ux-ship`):** Use once an app has real workflows and established tokens. Workspace `AGENTS.md` ergonomics take precedence over generic marketing-site checklists.
 
 ---
 
@@ -200,11 +205,11 @@ ux-dispatch/
 │   └── validate.mjs                                # Zero-dep manifest, SKILL.md, and contract parity check
 └── skills/
     ├── ux-init/
-    │   └── SKILL.md                                # Interactive repo context, AGENTS.md & visual runner setup
+    │   └── SKILL.md                                # Interactive repo context, AGENTS.md, security & visual runner setup
     ├── ux-contract/
     │   └── SKILL.md                                # Phase 1: UX Authority & 5-Part Contract Gate
     └── ux-ship/
-        ├── SKILL.md                                # Phase 2: Test-First, Vision Self-Audit & PR
+        ├── SKILL.md                                # Phase 2: Test-First, Vision Self-Audit, Verifier & PR
         ├── references/dispatch-contract.md         # Shared 5-Part Contract & AGENTS.md template
         └── scripts/visual-snapshot.mjs             # Portable Playwright visual snapshot starter
 ```
