@@ -1,0 +1,21 @@
+# Version updates wait 7 days after a release is published.
+# Security updates are not delayed.
+# GitHub Actions updates are grouped into a single pull request.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Australia/Adelaide
+    open-pull-requests-limit: 2
+    assignees:
+      - "dneimke"
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
